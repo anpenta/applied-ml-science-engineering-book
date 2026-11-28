@@ -12,7 +12,7 @@ The bike-share example below shows how a simple change to an input can give the 
 
 > **Worked example: Using recent failed rentals to predict shortages**
 >
-> Assume that a technical team uses a model that relies on the previous four days of bike-share app activity to predict whether a station will run out of bikes the next morning. The model uses the number of failed rental attempts, meaning the number of times customers attempted to rent a bike but found none available. The table below shows the daily counts and four-day total for two stations. Day 1 is the earliest day in the window, and Day 4 is the most recent.
+> Assume that a technical team uses a model that relies on the previous four days of bike-share app activity to predict whether a station will run out of bikes the next morning. Specifically, the model uses the number of failed rental attempts as an input, where a failed attempt occurs when a customer tries to rent a bike but none are available. The table below shows the daily counts and four-day total for two stations. Day 1 is the earliest day in the window, and Day 4 is the most recent.
 >
 > | Station | Day 1 | Day 2 | Day 3 | Day 4 | Four-day total |
 > | --- | ---: | ---: | ---: | ---: | ---: |
