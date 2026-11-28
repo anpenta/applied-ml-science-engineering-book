@@ -65,7 +65,7 @@ The example below continues the clinic example and illustrates how to compare tw
 >
 > If the technical team had judged the rules by missed appointments alone, the proposed rule would appear better. However, the clinic wants to keep appointment slots in use, and under the proposed rule, two more slots went unused. This corresponds to 10% of slots under the proposed rule, compared with 9% under the current rule.
 >
-> Based on these results, the clinic decides to keep the current rule, since the proposed rule did not demonstrate an improvement in the desired outcome. On days when fewer than ten patients meet the cutoff, removing it would also mean spending staff time on additional calls.
+> Based on these results, the clinic decides to keep the current rule, since the proposed rule did not demonstrate an improvement in the desired outcome.
 
 As the example above shows, we need to evaluate the decision rule against the outcome we want to improve. That outcome can be tricky to define, so we need to be explicit about what we intend to measure.
 
