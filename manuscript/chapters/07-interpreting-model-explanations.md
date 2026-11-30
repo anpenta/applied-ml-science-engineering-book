@@ -26,7 +26,7 @@ The example below shows why we need to understand how an explanation is construc
 >
 > A local surrogate provides a different kind of explanation. It fits a simpler model to approximate the risk model's predictions near the current project's inputs. Its explanation describes that local approximation, so we also need to check how closely the simpler model reproduces the original model's predictions near the current project.
 >
-> The Shapley-based explanation and the local surrogate tell us different things about overdue tasks. The Shapley-based explanation shows how many points are attributed to overdue tasks in the gap between the project's score and the reference score. The local surrogate shows how the simpler model uses overdue tasks when approximating the risk model's predictions near the current project. To find out whether finishing a particular overdue task would bring delivery forward, we need evidence about what work is holding up the project and what changing it would do.
+> The Shapley-based method and the local surrogate describe different aspects of the model's prediction and may therefore produce different explanations. Furthermore, neither method tells us whether finishing a particular overdue task would bring delivery forward. That requires evidence about what work is holding up the project and what changing it would do.
 
 As the example above shows, we need to understand how an explanation is constructed before interpreting it. For methods that use a reference prediction, changing that reference can change the explanation without changing the model's prediction. More generally, different explanation methods can describe different aspects of the same prediction.
 
