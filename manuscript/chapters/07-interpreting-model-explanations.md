@@ -12,9 +12,9 @@ The example below shows why we need to understand how an explanation is construc
 
 > **Worked example: Explaining a forecast of late delivery**
 >
-> Suppose that a model gives a project a risk score of 70 on a scale from 0 to 100. To explain that score, we use a Shapley-based explanation that compares it with the model's average score on a chosen set of reference projects. Assume the following results for illustration.
+> Suppose that a model gives a project a risk score of 70 on a scale from 0 to 100. To explain that score, we use a Shapley-based explanation that compares it with the model's average score on a chosen set of reference projects. The table below shows illustrative results using two sets of reference projects. The first reference set contains projects from the same team as the current project. The second reference set contains projects from across the company.
 >
-> | | Reference: Same team's projects | Reference: Company's projects |
+> | | Reference: Same-team projects | Reference: Company-wide projects |
 > | --- | ---: | ---: |
 > | Average model score on reference projects | 30 | 60 |
 > | Current project's score | 70 | 70 |
