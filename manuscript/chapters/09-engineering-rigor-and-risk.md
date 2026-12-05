@@ -14,7 +14,7 @@ The example below shows how a change in use can justify additional engineering c
 >
 > A technical team uses an exploratory notebook to forecast next week's book reservation requests for each title at each library branch of a public library system. Over time, other teams begin using their data preparation code, and the forecasts become part of a daily service that branches use to plan book transfers.
 >
-> | Use | Possible failure and consequence | Appropriate protection |
+> | Context of use | Possible failure and consequence | Appropriate protection |
 > | --- | --- | --- |
 > | An initial feasibility experiment | Duplicate records inflate request counts and make the experiment misleading. | Check that each combination of title, branch, and forecast week appears once, and save the data extract so the result can be checked. |
 > | Data preparation code shared with other teams | A change to the weekly aggregation silently changes the inputs used by several models. | Document what the function returns and add a regression test that checks a small set of reservation records against known weekly counts. |
