@@ -32,7 +32,7 @@ As the example above shows, each specialist can evaluate their part of a system 
 
 ## Question important decisions
 
-When questioning a decision, we should identify the underlying assumption, examine the evidence supporting it, and consider the consequences if it is wrong. How much effort we spend reviewing the decision should depend on its potential consequences and how easily it can be reversed.
+When questioning a decision, we should identify the underlying assumption, examine the evidence supporting it, and consider the consequences if it is wrong. How much effort we spend reviewing the decision should depend on its potential consequences and how easily it can be reversed. For decisions with significant consequences, we should involve people with relevant expertise, even if doing so requires additional time.
 
 The example below shows how questioning a proposed design can reveal important information that would otherwise be lost.    
 
