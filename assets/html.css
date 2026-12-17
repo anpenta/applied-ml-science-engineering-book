@@ -34,7 +34,6 @@ code {
 }
 
 blockquote {
-  color: #263442;
   border-left: 0.2em solid #2878a8;
   padding: 1rem 1.25rem;
   margin: 1.5rem 0;
@@ -47,9 +46,7 @@ blockquote > :first-child { margin-top: 0; }
 blockquote > :last-child { margin-bottom: 0; }
 blockquote table { width: 100%; }
 
-table {
-  border-collapse: collapse;
-}
+table { border-collapse: collapse; }
 
 th, td {
   border: 1px solid #dce3e9;
@@ -63,16 +60,7 @@ th {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-img, svg {
-  max-width: 100%;
-  height: auto;
-}
-
-hr {
-  margin: 3em 0;
-  border: 0;
-  border-top: 1px solid #dce3e9;
-}
+img { max-width: 100%; height: auto; }
 
 @media screen {
   html {
@@ -103,26 +91,6 @@ hr {
   h2 { font-size: 1.3rem; }
 
   p, li { max-width: 75ch; }
-
-  nav#TOC {
-    margin: 2rem 0 3rem;
-    padding: 1.5rem 2rem;
-    border: 1px solid #dce3e9;
-    border-left: 4px solid #d69a32;
-    background: #fbfcfd;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 0.88rem;
-    line-height: 1.55;
-  }
-
-  nav#TOC > ul { columns: 2; column-gap: 2.5rem; }
-  nav#TOC li { break-inside: avoid; margin: 0.25rem 0; }
-  nav#TOC ul { padding-left: 1.3rem; }
-  nav#TOC a { text-decoration: none; }
-
-  div.chapter, div.section {
-    scroll-margin-top: 1.5rem;
-  }
 }
 
 @media screen and (max-width: 640px) {
@@ -133,8 +101,7 @@ hr {
     padding: 1.25rem;
     box-shadow: none;
   }
-  nav#TOC { padding: 1rem; }
-  nav#TOC > ul { columns: 1; }
+  .book-navigation { gap: 0.75rem; }
 }
 
 @media print {
@@ -145,11 +112,10 @@ hr {
     box-shadow: none;
   }
   h1 { break-before: page; }
-  nav#TOC { break-after: page; }
   a { color: inherit; }
 }
 
-/* Navigation shared by the standalone chapter pages. */
+/* Previous / Contents / Next links on every page. */
 .book-navigation {
   display: flex;
   flex-wrap: wrap;
@@ -162,33 +128,15 @@ hr {
 }
 .book-navigation a { text-decoration: none; }
 .book-navigation .disabled { color: #8b9299; cursor: default; }
-@media screen and (max-width: 640px) {
-  .book-navigation { gap: 0.75rem; }
-}
 
 /* Separate the three contents groups with whitespace. */
 .book-contents { list-style: none; padding-left: 0; }
 .book-contents > .front-matter + .introduction,
 .book-contents > :not(.back-matter) + .back-matter { margin-top: 1.5em; }
 
-/* Book mark above the title on the HTML landing page. */
-.book-cover-mark {
-  text-align: center;
-  margin: 0 0 1.5rem;
-}
-.book-cover-mark img {
-  display: block;
-  width: 265px;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto 1.5rem;
-}
-/* Center only the HTML landing-page title and author. */
+/* Centered book mark, title, and author on the landing page. */
 .book-landing-title { text-align: center; }
-.book-landing-title .book-cover-mark { text-align: center; }
-.book-landing-title .book-cover-mark img { display: block; margin-left: auto; margin-right: auto; }
 .book-landing-title p { max-width: none; }
-
-
-/* Give the landing-page author a distinct, understated hierarchy. */
-.book-landing-title .book-author { font-size: 1.25rem; }
+.book-cover-mark { margin: 0 0 1.5rem; }
+.book-cover-mark img { display: block; width: 265px; margin: 0 auto 1.5rem; }
+.book-author { font-size: 1.25rem; }
