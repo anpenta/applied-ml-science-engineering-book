@@ -1,6 +1,8 @@
+#!/usr/bin/env python3
 """Validate generated PDF, EPUB, and HTML editions."""
 
 import posixpath
+import sys
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote, urldefrag
@@ -9,8 +11,7 @@ from xml.etree import ElementTree as ET
 from playwright.sync_api import Page, sync_playwright
 from pypdf import PdfReader
 
-from tools.lib.build import get_html_page_filename
-from tools.lib.definitions import BOOK, DIST_DIR, METADATA, ROOT, BookSection
+from tools.build import BOOK, DIST_DIR, METADATA, ROOT, BookSection, iter_book_sections
 
 NS = {
     "c": "urn:oasis:names:tc:opendocument:xmlns:container",
@@ -81,19 +82,14 @@ def check_html_navigation(page: Page, filenames: list[str], headings: list[str],
 
 
 def validate_html(*, sections: list[BookSection]) -> None:
-    filenames = [get_html_page_filename(section) for section in sections]
-    headings = [
-        f"Chapter {section.chapter_number}: {section.heading}"
-        if section.kind == "chapter" else section.heading
-        for section in sections
-    ]
+    filenames = [section.html_filename for section in sections]
+    headings = [section.label() for section in sections]
     expected = {"index.html", *filenames}
     actual = {path.name for path in DIST_DIR.glob("*.html")}
     require(actual == expected,
             f"Missing pages: {sorted(expected - actual)}; unexpected pages: {sorted(actual - expected)}")
 
-    chapter = next(get_html_page_filename(section) for section in sections
-                   if section.kind == "chapter")
+    chapter = next(section.html_filename for section in sections if section.kind == "chapter")
     screenshots = ROOT / "html-screenshots"
     screenshots.mkdir(exist_ok=True)
     with sync_playwright() as playwright:
@@ -172,11 +168,7 @@ def check_epub_navigation(epub: zipfile.ZipFile, nav_path: str,
     require(toc.findtext("x:h1", namespaces=NS) == "Contents",
             "Contents heading missing")
     entries = toc.findall("x:ol/x:li/x:a", NS)
-    expected = [
-        f"Chapter {section.chapter_number} — {section.heading}"
-        if section.kind == "chapter" else section.heading
-        for section in sections
-    ]
+    expected = [section.label(" —") for section in sections]
     actual = [" ".join("".join(entry.itertext()).split()) for entry in entries]
     require(actual == expected, f"Incorrect contents labels or order: {actual!r}")
     return [resolve_epub_path(nav_path, entry.attrib["href"]) for entry in entries]
@@ -213,3 +205,20 @@ def validate_epub(*, sections: list[BookSection]) -> None:
         logo_path = resolve_epub_path(spine[0], logo.attrib["src"])
         require(epub.read(logo_path) == (ROOT / "assets/applied-ml-mark.png").read_bytes(),
                 f"Incorrect title-page logo: {logo_path}")
+
+
+def main() -> int:
+    sections = list(iter_book_sections())
+    failed = False
+    for name, validate in [("HTML", validate_html), ("PDF", validate_pdf), ("EPUB", validate_epub)]:
+        try:
+            validate(sections=sections)
+            print(f"{name}: PASS")
+        except Exception as error:
+            failed = True
+            print(f"{name}: FAIL — {error}", file=sys.stderr)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

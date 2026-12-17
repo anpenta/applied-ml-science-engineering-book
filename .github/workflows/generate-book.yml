@@ -14,6 +14,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  BOOK: science-and-engineering-of-applied-machine-learning
+
 jobs:
   build:
     name: Build book
@@ -32,17 +35,11 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          python - <<'PY'
-          import os
-          import re
-          import sys
-
-          number = r"(?:0|[1-9][0-9]*)"
-          pattern = re.compile(rf"v{number}\.{number}\.{number}")
-          tag = os.environ["RELEASE_TAG"]
-          if pattern.fullmatch(tag) is None:
-              sys.exit(f"Invalid release tag {tag!r}; expected vMAJOR.MINOR.PATCH.")
-          PY
+          n='(0|[1-9][0-9]*)'
+          if [[ ! "$RELEASE_TAG" =~ ^v$n\.$n\.$n$ ]]; then
+            echo "Invalid release tag '$RELEASE_TAG'; expected vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
 
       - name: Install system build dependencies
         run: |
@@ -62,7 +59,7 @@ jobs:
           pandoc --version
 
       - name: Build book editions
-        run: python -m tools.scripts.build_book --format all
+        run: python -m tools.build --format all
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
@@ -71,7 +68,6 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
-
 
   validate:
     name: Validate book
@@ -92,11 +88,6 @@ jobs:
           name: book-build-${{ github.run_id }}-${{ github.sha }}
           path: dist/
 
-      - name: Install EPUBCheck runtime
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes default-jre-headless unzip
-
       - name: Check HTML links and fragments
         uses: lycheeverse/lychee-action@v2.9.0
         with:
@@ -113,7 +104,7 @@ jobs:
             | sha256sum --check
           unzip -q "${archive}" -d /tmp/epubcheck
           java -jar "/tmp/epubcheck/epubcheck-${version}/epubcheck.jar" \
-            dist/science-and-engineering-of-applied-machine-learning.epub
+            "dist/${BOOK}.epub"
 
       - name: Install book validation dependencies
         run: |
@@ -121,7 +112,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Validate book-specific requirements
-        run: python -m tools.scripts.validate_book
+        run: python -m tools.validate
 
       - name: Upload HTML screenshots
         if: always()
@@ -131,7 +122,6 @@ jobs:
           path: html-screenshots/
           if-no-files-found: ignore
           retention-days: 7
-
 
   publish:
     name: Publish GitHub release
@@ -159,9 +149,9 @@ jobs:
 
       - name: Prepare versioned release assets
         run: |
-          cp dist/science-and-engineering-of-applied-machine-learning.pdf "dist/science-and-engineering-of-applied-machine-learning-${GITHUB_REF_NAME}.pdf"
-          cp dist/science-and-engineering-of-applied-machine-learning.epub "dist/science-and-engineering-of-applied-machine-learning-${GITHUB_REF_NAME}.epub"
-          (cd dist && zip -qr "science-and-engineering-of-applied-machine-learning-${GITHUB_REF_NAME}-html.zip" *.html assets)
+          cp "dist/${BOOK}.pdf" "dist/${BOOK}-${GITHUB_REF_NAME}.pdf"
+          cp "dist/${BOOK}.epub" "dist/${BOOK}-${GITHUB_REF_NAME}.epub"
+          (cd dist && zip -qr "${BOOK}-${GITHUB_REF_NAME}-html.zip" *.html assets)
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
@@ -170,17 +160,24 @@ jobs:
           generate_release_notes: true
           overwrite_files: false
           files: |
-            dist/science-and-engineering-of-applied-machine-learning-${{ github.ref_name }}.pdf
-            dist/science-and-engineering-of-applied-machine-learning-${{ github.ref_name }}.epub
-            dist/science-and-engineering-of-applied-machine-learning-${{ github.ref_name }}-html.zip
+            dist/${{ env.BOOK }}-${{ github.ref_name }}.pdf
+            dist/${{ env.BOOK }}-${{ github.ref_name }}.epub
+            dist/${{ env.BOOK }}-${{ github.ref_name }}-html.zip
 
-  upload-pages:
-    name: Upload HTML site
+  deploy:
+    name: Deploy HTML site
     if: startsWith(github.ref, 'refs/tags/v')
     needs: publish
     runs-on: ubuntu-24.04
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     permissions:
-      pages: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
@@ -204,20 +201,6 @@ jobs:
           path: site/
           include-hidden-files: true
 
-  deploy:
-    name: Deploy HTML site
-    needs: upload-pages
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy site to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
