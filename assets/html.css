@@ -98,10 +98,26 @@ img { max-width: 100%; height: auto; }
   body {
     width: 100%;
     margin: 0;
-    padding: 1.25rem;
+    padding: 1.25rem 1rem;
     box-shadow: none;
   }
   .book-navigation { gap: 0.75rem; }
+
+  /* Fit tables on phones: slimmer example boxes, tighter cells, hyphenated words.
+     A table that still does not fit scrolls inside its box; the shadow layers stay at the
+     box edges while the covering layers scroll with the content, so a shadow shows only
+     on a side with hidden content. */
+  blockquote {
+    padding: 0.75rem 0.5rem;
+    background:
+      linear-gradient(to right, #f1f5f8 40%, rgb(241 245 248 / 0)) left / 1.5rem 100% no-repeat local,
+      linear-gradient(to left, #f1f5f8 40%, rgb(241 245 248 / 0)) right / 1.5rem 100% no-repeat local,
+      linear-gradient(to right, rgb(23 54 93 / 22%), rgb(23 54 93 / 0)) left / 0.6rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(23 54 93 / 22%), rgb(23 54 93 / 0)) right / 0.6rem 100% no-repeat scroll,
+      #f1f5f8;
+  }
+  table { font-size: 0.85em; }
+  th, td { padding: 0.3em 0.35em; hyphens: auto; }
 }
 
 @media print {
