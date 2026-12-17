@@ -117,7 +117,7 @@ img { max-width: 100%; height: auto; }
       #f1f5f8;
   }
   table { font-size: 0.85em; }
-  th, td { padding: 0.3em 0.35em; hyphens: auto; }
+  th, td { padding: 0.3em 0.35em; -webkit-hyphens: auto; hyphens: auto; }
 }
 
 @media print {
