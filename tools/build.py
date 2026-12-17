@@ -9,7 +9,6 @@ import json
 import re
 import shutil
 import subprocess
-import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
@@ -20,22 +19,15 @@ DIST_DIR = ROOT / "dist"
 BOOK = "science-and-engineering-of-applied-machine-learning"
 METADATA = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
 
-FRONT_MATTER = [
-    ("copyright-and-license.md", "Copyright and license"),
-    ("dedication.md", "Dedication"),
-    ("acknowledgments.md", "Acknowledgments"),
-    ("use-of-ai-tools.md", "Use of AI tools"),
-]
-BACK_MATTER = [
-    ("about-the-author.md", "About the author"),
-    ("feedback-and-support.md", "Feedback and support"),
-]
+FRONT_MATTER = ["copyright-and-license", "dedication", "acknowledgments", "use-of-ai-tools"]
+BACK_MATTER = ["about-the-author", "feedback-and-support"]
 
 
 class BookSection(NamedTuple):
     kind: str
     heading: str
     body: str
+    slug: str
     chapter_number: int | None = None
 
     def label(self, separator: str = ":") -> str:
@@ -48,9 +40,7 @@ class BookSection(NamedTuple):
     def html_filename(self) -> str:
         if self.kind == "chapter":
             return f"chapter-{self.chapter_number:02d}.html"
-        if self.kind in ("front-matter", "back-matter"):
-            return re.sub(r"[^a-z0-9]+", "-", self.heading.lower()).strip("-") + ".html"
-        return f"{self.kind}.html"
+        return f"{self.slug}.html"
 
 
 def get_chapter_files() -> list[Path]:
@@ -66,29 +56,32 @@ def get_chapter_files() -> list[Path]:
     return files
 
 
-def read_markdown(path: Path) -> tuple[str, str]:
-    """Return a document's level-one title and its body without front matter or title."""
-    text = path.read_text(encoding="utf-8")
-    text = re.sub(r"\A---\s*\n.*?\n---\s*\n", "", text, count=1, flags=re.S).strip()
+def read_section(kind: str, path: Path, chapter_number: int | None = None) -> BookSection:
+    """Read a manuscript file, taking its heading from its level-one title.
+
+    The introduction and conclusion have no title of their own and are named after their file.
+    """
+    text = path.read_text(encoding="utf-8").strip()
     match = re.match(r"#\s+(.+)\n+", text)
-    if match is None:
-        return "", text
-    return match.group(1).strip(), text[match.end():]
+    if match:
+        heading, text = match.group(1).strip(), text[match.end():]
+    elif kind in ("introduction", "conclusion"):
+        heading = path.stem.capitalize()
+    else:
+        raise ValueError(f"{path.relative_to(ROOT)} is missing its level-one title heading.")
+    return BookSection(kind, heading, text, path.stem, chapter_number)
 
 
 def iter_book_sections() -> Iterator[BookSection]:
     """Yield the complete book in its canonical publication order."""
-    for filename, heading in FRONT_MATTER:
-        yield BookSection("front-matter", heading, read_markdown(MANUSCRIPT / "front-matter" / filename)[1])
-    yield BookSection("introduction", "Introduction", read_markdown(MANUSCRIPT / "introduction.md")[1])
+    for name in FRONT_MATTER:
+        yield read_section("front-matter", MANUSCRIPT / "front-matter" / f"{name}.md")
+    yield read_section("introduction", MANUSCRIPT / "introduction.md")
     for path in get_chapter_files():
-        heading, body = read_markdown(path)
-        if not heading:
-            raise ValueError("A chapter is missing its level-one title heading.")
-        yield BookSection("chapter", heading, body, int(path.name[:2]))
-    yield BookSection("conclusion", "Conclusion", read_markdown(MANUSCRIPT / "conclusion.md")[1])
-    for filename, heading in BACK_MATTER:
-        yield BookSection("back-matter", heading, read_markdown(MANUSCRIPT / "back-matter" / filename)[1])
+        yield read_section("chapter", path, int(path.name[:2]))
+    yield read_section("conclusion", MANUSCRIPT / "conclusion.md")
+    for name in BACK_MATTER:
+        yield read_section("back-matter", MANUSCRIPT / "back-matter" / f"{name}.md")
 
 
 def escape_tex(value: str) -> str:
@@ -104,26 +97,23 @@ def build_pdf_source() -> str:
     previous_kind = None
     for section in iter_book_sections():
         heading = escape_tex(section.heading)
-        unnumbered = [
-            rf"\chapter*{{{heading}}}",
-            rf"\addcontentsline{{toc}}{{chapter}}{{{heading}}}",
-        ]
+        chapter = rf"\chapter*{{{heading}}}"
+        toc_entry = rf"\addcontentsline{{toc}}{{chapter}}{{{heading}}}"
         toc_gap = r"\addtocontents{toc}{\protect\vspace{\baselineskip}}"
         if section.kind == "front-matter":
-            parts += [*unnumbered, "", section.body, r"\clearpage", ""]
+            parts += [chapter, toc_entry, "", section.body, r"\clearpage", ""]
         elif section.kind == "introduction":
             parts += [
-                r"\mainmatter", r"\setcounter{secnumdepth}{0}", unnumbered[0], toc_gap,
-                unnumbered[1], r"\markboth{Introduction}{}", "", section.body, "",
-                r"\setcounter{secnumdepth}{3}", "",
+                r"\mainmatter", r"\setcounter{secnumdepth}{0}", chapter, toc_gap, toc_entry,
+                r"\markboth{Introduction}{}", "", section.body, "", r"\setcounter{secnumdepth}{3}", "",
             ]
         elif section.kind == "chapter":
             parts += [rf"\chapter{{{heading}}}", "", section.body, ""]
         elif section.kind == "conclusion":
-            parts += [r"\backmatter", *unnumbered, r"\setcounter{secnumdepth}{0}", "", section.body, ""]
+            parts += [r"\backmatter", chapter, toc_entry, r"\setcounter{secnumdepth}{0}", "", section.body, ""]
         else:
             gap = [toc_gap] if previous_kind != "back-matter" else []
-            parts += [unnumbered[0], *gap, unnumbered[1], "", section.body, ""]
+            parts += [chapter, *gap, toc_entry, "", section.body, ""]
         previous_kind = section.kind
     return "\n\n".join(parts) + "\n"
 
@@ -166,25 +156,20 @@ def run_pandoc(source: str, output: Path, *, edition: str, page_title: str | Non
     pandoc = shutil.which("pandoc")
     if pandoc is None:
         raise RuntimeError("Pandoc is required. Install Pandoc before building.")
-    with tempfile.TemporaryDirectory(prefix="book-") as temporary_directory:
-        temporary = Path(temporary_directory)
-        (temporary / "book.md").write_text(source, encoding="utf-8")
-        extra = []
-        if edition == "html":
-            extra += ["--metadata=title:", f"--metadata=pagetitle:{page_title or METADATA['title']}"]
-        if homepage:
-            (temporary / "homepage-metadata.html").write_text(build_homepage_metadata(), encoding="utf-8")
-            extra.append(f"--include-in-header={temporary / 'homepage-metadata.html'}")
-        subprocess.run(
-            [pandoc, f"--defaults={ROOT / 'defaults' / f'{edition}.yaml'}",
-             f"--metadata-file={ROOT / 'metadata.json'}", *extra,
-             "--output", str(output), str(temporary / "book.md")],
-            cwd=ROOT, check=True,
-        )
+    extra = []
+    if edition == "html":
+        extra += ["--metadata=title:", f"--metadata=pagetitle:{page_title or METADATA['title']}"]
+    if homepage:
+        extra.append(f"--variable=header-includes:{build_homepage_metadata()}")
+    subprocess.run(
+        [pandoc, f"--defaults={ROOT / 'defaults' / f'{edition}.yaml'}",
+         f"--metadata-file={ROOT / 'metadata.json'}", *extra, "--output", str(output)],
+        input=source, text=True, encoding="utf-8", cwd=ROOT, check=True,
+    )
 
 
-def build_html_navigation(previous: str | None, following: str | None, *,
-                          on_contents: bool = False) -> str:
+def build_html_navigation(previous: str | None, following: str | None,
+                          contents: str | None = "index.html") -> str:
     """Render consistent navigation with inaccessible endpoints disabled."""
     def link(label: str, destination: str | None) -> str:
         if destination is None:
@@ -194,7 +179,7 @@ def build_html_navigation(previous: str | None, following: str | None, *,
     return (
         '<nav class="book-navigation" aria-label="Book navigation">'
         + link("Previous", previous)
-        + link("Contents", None if on_contents else "index.html")
+        + link("Contents", contents)
         + link("Next", following)
         + "</nav>"
     )
@@ -219,7 +204,7 @@ def build_html() -> None:
         f"<p class=\"book-author\">{html.escape(METADATA['author'])}</p>\n"
         "</div>\n\n## Contents\n\n"
         f"{contents}\n\n"
-        f"{build_html_navigation(None, sections[0].html_filename, on_contents=True)}\n"
+        f"{build_html_navigation(None, sections[0].html_filename, contents=None)}\n"
     )
     run_pandoc(landing, DIST_DIR / "index.html", edition="html", homepage=True)
 

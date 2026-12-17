@@ -98,9 +98,8 @@ def validate_html(*, sections: list[BookSection]) -> None:
             for width, label in [(1280, "desktop"), (390, "mobile")]:
                 page = browser.new_page(viewport={"width": width, "height": 900})
                 page.set_default_timeout(5000)
-                for filename in filenames:
+                for filename in [*filenames, "index.html"]:
                     check_html_layout(page, DIST_DIR / filename, width)
-                check_html_layout(page, DIST_DIR / "index.html", width)
                 check_html_home(page, filenames, headings)
                 page.screenshot(path=screenshots / f"home-{label}.png", full_page=True)
                 page.locator(".book-contents").screenshot(
