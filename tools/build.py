@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MANUSCRIPT = ROOT / "manuscript"
 DIST_DIR = ROOT / "dist"
 BOOK = "science-and-engineering-of-applied-machine-learning"
+# Shown when the site is shared. Must match the sentence in README.md.
+DESCRIPTION = "An opinionated book about technical decisions in applied machine learning."
 METADATA = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
 
 FRONT_MATTER = ["copyright-and-license", "dedication", "acknowledgments", "use-of-ai-tools"]
@@ -151,16 +153,32 @@ def build_homepage_metadata() -> str:
     return "\n".join(tags) + "\n"
 
 
+def build_link_preview(title: str, filename: str = "") -> str:
+    """Generate the title, text, and image shown when a page is shared."""
+    fields = (
+        ("og:type", "book"),
+        ("og:title", title),
+        ("og:description", DESCRIPTION),
+        ("og:url", METADATA["url"] + filename),
+        ("og:image", METADATA["url"] + "assets/link-preview.png"),
+        ("og:image:width", "1200"),
+        ("og:image:height", "630"),
+    )
+    tags = [f'<meta property="{name}" content="{html.escape(value)}" />' for name, value in fields]
+    tags.append('<meta name="twitter:card" content="summary_large_image" />')
+    return "\n".join(tags) + "\n"
+
+
 def run_pandoc(source: str, output: Path, *, edition: str, page_title: str | None = None,
-               homepage: bool = False) -> None:
+               head: str = "") -> None:
     pandoc = shutil.which("pandoc")
     if pandoc is None:
         raise RuntimeError("Pandoc is required. Install Pandoc before building.")
     extra = []
     if edition == "html":
         extra += ["--metadata=title:", f"--metadata=pagetitle:{page_title or METADATA['title']}"]
-    if homepage:
-        extra.append(f"--variable=header-includes:{build_homepage_metadata()}")
+    if head:
+        extra.append(f"--variable=header-includes:{head}")
     subprocess.run(
         [pandoc, f"--defaults={ROOT / 'defaults' / f'{edition}.yaml'}",
          f"--metadata-file={ROOT / 'metadata.json'}", *extra, "--output", str(output)],
@@ -206,7 +224,8 @@ def build_html() -> None:
         f"{contents}\n\n"
         f"{build_html_navigation(None, sections[0].html_filename, contents=None)}\n"
     )
-    run_pandoc(landing, DIST_DIR / "index.html", edition="html", homepage=True)
+    run_pandoc(landing, DIST_DIR / "index.html", edition="html",
+               head=build_homepage_metadata() + build_link_preview(METADATA["title"]))
 
     filenames = ["index.html", *(section.html_filename for section in sections), None]
     for index, section in enumerate(sections, start=1):
@@ -216,6 +235,7 @@ def build_html() -> None:
             f"# {title}\n\n{section.body}\n\n{navigation}\n",
             DIST_DIR / section.html_filename, edition="html",
             page_title=f"{title} – {METADATA['title']}",
+            head=build_link_preview(title, section.html_filename),
         )
     print(f"HTML edition written to {DIST_DIR} ({len(sections) + 1} pages)")
 
